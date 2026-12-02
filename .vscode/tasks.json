@@ -9,6 +9,7 @@
                 "./platform_backends/sdl_platform_layer.cpp",
                 "-std=c++11",
                 "-g",
+                "-DDEBUG",
                 "-arch", "arm64", 
                 "-I", "./libs/GLAD/include",
                 "-Wno-deprecated-declarations",

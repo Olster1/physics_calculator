@@ -34,7 +34,15 @@ void initGameState(GameState *gameState, BackendRenderer *backendRenderer) {
 
     gameState->renderer.shaders = &backendRenderer->shaders;
 
+    gameState->exePath = platform_getExeBasePath();
+    
+#if DEBUG
     gameState->textureAtlas = readTextureAtlas("./assets/texture_atlas.json", "./assets/texture_atlas.png");
+#else 
+    char *j = easy_createString_printf(&globalPerFrameArena, "%s/../Resources/texture_atlas.json", gameState->exePath);
+    char *a = easy_createString_printf(&globalPerFrameArena, "%s/../Resources/texture_atlas.png", gameState->exePath);
+    gameState->textureAtlas = readTextureAtlas(j, a);
+#endif
     initFont(gameState);
     loadImages(&gameState->imageFiles, &gameState->textureAtlas);
 
@@ -49,6 +57,8 @@ void initGameState(GameState *gameState, BackendRenderer *backendRenderer) {
     stringBuffer_init(&gameState->stringBuffer);
 
     gameState->bufferHistory = List<BufferHistory>::init(&globalLongTermArena);
+
+    gameState->compilerFunctionCalls = initFunctionCalls(&globalLongTermArena);
 
     //NOTE: Run the calculator if there was code save from previous session
     if(easyString_getSizeInBytes_utf8(gameState->settingsToSave.code) > 0) {

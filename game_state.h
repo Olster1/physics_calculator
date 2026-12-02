@@ -1,6 +1,7 @@
 enum InteractionMode {
     INTERACTION_MODE_DEFAULT,
     INTERACTION_MODE_PICK_THEME,
+    INTERACTION_MODE_INBUILT_FUNCTIONS,
 };
 
 struct BufferHistory {
@@ -18,8 +19,14 @@ struct GameState {
 
     TextureAtlas textureAtlas;
 
+    int functionCatalogAt;
+    float functionCallsOffset;
+    CompilerFunctionCalls compilerFunctionCalls;
+
     float2 scrollWheelDelta;
     char *currentCompilerError;
+
+    char *exePath;
 
     ByteCodeOperations operations;
     int historyAt;
@@ -41,7 +48,6 @@ struct GameState {
     float2 mouseP_01;
     MouseKeyState mouseBtn[MOUSE_BUTTON_TYPE_COUNT];
 
-
     float dt;
     Font mainFont;
 
@@ -51,6 +57,9 @@ struct GameState {
 
     Color_Palettes colorPallettes;
     Editor_Color_Palette *colorPallette;
+
+    //NOTE: Used so the main loop knows to keep rendering frames if an animation is running and don't go to sleep
+    bool animationIsRunning;
 };
 
 

@@ -10,7 +10,7 @@ typedef enum {
     AST_TYPE_CHECKTYPE(ENUM)
 } AstVariableType;
 
-static char *AstVariableTypeStrings[] = { "none", "number", "string", "boolean" };
+static char *AstVariableTypeStrings[] = { "none", "number", "u64", "string", "boolean", "record" };
 
 enum TypeCheckExpressionFlags {
     TYPE_CHECK_MEMBER_ACCESS = 1 << 0,
@@ -187,16 +187,34 @@ u64 ast_getTypeSize(CompilerState *state, TypeCheckerType type) {
     return result;
 }
 
-void initCompiler(CompilerState *state) {
-    state->parser.error = 0;
+struct FunctionNameAndDescription {
+    char *name;
+    char *description;
+};
 
-    state->scopes = List<AstScope>::init(&globalPerFrameArena);
-    //NOTE: Push Initial Scope onto the stack
-    AstScope scope = {};
-    state->scopes.push(scope);
+struct CompilerFunctionCalls {
+    Map<char *, InterpreterFunction> functionCalls;
+    List<FunctionNameAndDescription> functionCallNames;
 
-    state->functionCalls = Map<char *, InterpreterFunction>::init(&globalPerFrameArena);
-    state->records = Map<char *, AstRecord>::init(&globalPerFrameArena);
+    void init(Arena *arena) {
+        functionCalls = Map<char *, InterpreterFunction>::init(arena);
+        functionCallNames = List<FunctionNameAndDescription>::init(arena, 32);
+    }
+
+    void addFunctionCall(char *name, InterpreterFunction func, char *description) {
+        functionCalls.insert(name, func);
+        FunctionNameAndDescription n = {};
+        n.name = name;
+        n.description = description;
+        functionCallNames.push(n);
+    }
+};
+
+CompilerFunctionCalls initFunctionCalls(Arena *arena) {
+    CompilerFunctionCalls state_ = {};
+    CompilerFunctionCalls *state = &state_;
+
+    state->init(arena);
 
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_QUADRATIC });
@@ -204,63 +222,63 @@ void initCompiler(CompilerState *state) {
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 2, .isArray = true});
-        state->functionCalls.insert("quad", func);
+        state->addFunctionCall("quad", func, "Solve a quadratic forumla using the a, b & c method.");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_PRINT_AS_COLOR });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("colorHex", func);
+        state->addFunctionCall("colorHex", func, "See a color from a hex code");
     }
 
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_SIN });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("sin", func);
+        state->addFunctionCall("sin", func, "Sin function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_COS });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("cos", func);
+        state->addFunctionCall("cos", func, "Cos function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_TAN });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("tan", func);
+        state->addFunctionCall("tan", func, "Tan function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_ARCSIN });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("asin", func);
+        state->addFunctionCall("asin", func, "Arc Sin function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_ARCCOS });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("acos", func);
+        state->addFunctionCall("acos", func, "Arc Cos function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_ARCTAN });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("atan", func);
+        state->addFunctionCall("atan", func, "Arc Tan function");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_ARCTAN2 });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("atan2", func);
+        state->addFunctionCall("atan2", func, "Arc Tan function but taking y & x coordinate");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_SQR });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("sqr", func);
+        state->addFunctionCall("sqr", func, "Square an expression");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_PRINT_AS_BINARY });
@@ -274,7 +292,7 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_U64, .count = 1});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("binary", func);
+        state->addFunctionCall("binary", func, "Print number as binary");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_PRINT_AS_HEXADECIMAL });
@@ -288,13 +306,25 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_U64, .count = 1});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("hex", func);
+        state->addFunctionCall("hex", func, "Print number as hexadecimal");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_SQRT });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("sqrt", func);
+        state->addFunctionCall("sqrt", func, "Square root of an expression");
+    }
+    {
+        InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_MS_TO_KMH });
+        func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
+        func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
+        state->addFunctionCall("ms_to_kmh", func, "Convert m/s to km/hr");
+    }
+    {
+        InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_KMH_TO_MS });
+        func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = 1});
+        func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
+        state->addFunctionCall("kmh_to_ms", func, "Convert km/hr to m/s");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_DOT_PRODUCT });
@@ -310,7 +340,7 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("dot", func);
+        state->addFunctionCall("dot", func, "Dot Product of a vector2 or vector3");
     }
       {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_VECTOR_NORMALIZE });
@@ -324,7 +354,7 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_NUMBER, .count = 3, .isArray = true});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("normalize", func);
+        state->addFunctionCall("normalize", func, "Normalize a vector2 or vector3");
     }
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_CROSS_PRODUCT });
@@ -340,7 +370,7 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_NUMBER, .count = 3, .isArray = true});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("cross", func);
+        state->addFunctionCall("cross", func, "Cross product a vector2 or vector3");
     }
 
     {
@@ -355,18 +385,35 @@ void initCompiler(CompilerState *state) {
         func2->setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
         func.overloadFunctions = func2;
 
-        state->functionCalls.insert("length", func);
+        state->addFunctionCall("length", func, "Length a vector2 or vector3");
     }
 
     {
         InterpreterFunction func = InterpreterFunction::init({ .type = OP_CODE_SUMMATION });
         func.pushArgument({.type = AST_VARIABLE_NUMBER, .count = -1});
         func.setReturnType({.type = AST_VARIABLE_NUMBER, .count = 1});
-        state->functionCalls.insert("sum", func);
+        state->addFunctionCall("sum", func, "Sum a list of numbers");
     }
 
-    state->functionCalls.insert("set_radians", InterpreterFunction::init({ .type = OP_CODE_SET_RADIANS_MODE }));
-    state->functionCalls.insert("set_degrees", InterpreterFunction::init({ .type = OP_CODE_SET_DEGREES_MODE }));
+    state->addFunctionCall("set_radians", InterpreterFunction::init({ .type = OP_CODE_SET_RADIANS_MODE }), "Change to use radians for trig functions");
+    state->addFunctionCall("set_degrees", InterpreterFunction::init({ .type = OP_CODE_SET_DEGREES_MODE }), "Change to use degrees for trig functions");
+
+    return state_;
+
+}
+
+void initCompiler(CompilerState *state) {
+    state->parser.error = 0;
+
+    state->scopes = List<AstScope>::init(&globalPerFrameArena);
+    //NOTE: Push Initial Scope onto the stack
+    AstScope scope = {};
+    state->scopes.push(scope);
+    
+    state->records = Map<char *, AstRecord>::init(&globalPerFrameArena);
+
+    state->functionCalls = initFunctionCalls(&globalPerFrameArena).functionCalls;
+
 }
 
 void pushCompilerVariable(CompilerState *state, char *name, TypeCheckerType type) {

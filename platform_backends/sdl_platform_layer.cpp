@@ -45,6 +45,10 @@ void platform_freeClipBoardText(char *txt) {
   SDL_free(txt);
 }
 
+char *platform_getExeBasePath() {
+    return (char *)SDL_GetBasePath();
+}
+
 #include "../backend_renderer/opengl_backend_renderer.cpp"
 // #include "../backend_renderer/sdl_backend_renderer.cpp"
 #include "../main.cpp"
@@ -124,9 +128,15 @@ void processEvent(GameState *gameState, SDL_Event e, int *w, int *h, bool *runni
         if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER) {
           if(gameState->mode == INTERACTION_MODE_DEFAULT) {
             gameState->enterPressed = true;
-          } else if(gameState->mode == INTERACTION_MODE_PICK_THEME) {
+          } else {
+            //NOTE: Check if its a function we should add to the buffer
+            if(gameState->mode == INTERACTION_MODE_INBUILT_FUNCTIONS) {
+                //NOTE: Add the function
+                char *s = easy_createString_printf(&globalPerFrameArena, "%s%s", gameState->compilerFunctionCalls.functionCallNames[gameState->functionCatalogAt].name, "(");
+                stringBuffer_insertString(&gameState->stringBuffer, s);
+                gameState->currentCompilerError = 0;
+            }
             gameState->mode = INTERACTION_MODE_DEFAULT;
-
           }
         }
         if(e.key.key == SDLK_V && (e.key.mod & SDL_KMOD_GUI)) {
@@ -139,6 +149,11 @@ void processEvent(GameState *gameState, SDL_Event e, int *w, int *h, bool *runni
         }
         if(e.key.key == SDLK_P && (e.key.mod & SDL_KMOD_GUI)) {
           gameState->mode = INTERACTION_MODE_PICK_THEME;
+        }
+        if(e.key.key == SDLK_F && (e.key.mod & SDL_KMOD_GUI)) {
+          gameState->functionCatalogAt = 0;
+          gameState->functionCallsOffset = 0;
+          gameState->mode = INTERACTION_MODE_INBUILT_FUNCTIONS;
         }
         if(e.key.key == SDLK_ESCAPE) {
           gameState->mode = INTERACTION_MODE_DEFAULT;
@@ -224,6 +239,11 @@ void processEvent(GameState *gameState, SDL_Event e, int *w, int *h, bool *runni
             gameState->settingsToSave.themeIndex %= arrayCount(gameState->colorPallettes.pallettes);
             gameState->colorPallette = &gameState->colorPallettes.pallettes[gameState->settingsToSave.themeIndex];
             saveSettingsFile(&gameState->settingsToSave);
+          } else if(gameState->mode == INTERACTION_MODE_INBUILT_FUNCTIONS) {
+            gameState->functionCatalogAt++;
+            if(gameState->functionCatalogAt >= gameState->compilerFunctionCalls.functionCallNames.count) {
+              gameState->functionCatalogAt = gameState->compilerFunctionCalls.functionCallNames.count - 1;
+            }
           }
         }
         if (e.key.key == SDLK_UP) {
@@ -245,7 +265,13 @@ void processEvent(GameState *gameState, SDL_Event e, int *w, int *h, bool *runni
             }
             gameState->colorPallette = &gameState->colorPallettes.pallettes[gameState->settingsToSave.themeIndex];
             saveSettingsFile(&gameState->settingsToSave);
-          }
+          } else if(gameState->mode == INTERACTION_MODE_INBUILT_FUNCTIONS) {
+            gameState->functionCatalogAt--;
+            if(gameState->functionCatalogAt < 0) {
+              gameState->functionCatalogAt = 0;
+            }
+          } 
+          
         }
         if (e.key.key == SDLK_BACKSPACE) {
           if(gameState->mode == INTERACTION_MODE_DEFAULT) {
@@ -330,17 +356,19 @@ int main(int argc, char** argv) {
     gameState->scrollWheelDelta.x = 0;
     gameState->scrollWheelDelta.y = 0;
 
-    if(framesAfterEventCount < MAX_FRAMES_AFTER_EVENT_TO_RUN) {
+    if(framesAfterEventCount < MAX_FRAMES_AFTER_EVENT_TO_RUN || gameState->animationIsRunning) {
       while(SDL_PollEvent(&e)) {
         processEvent(gameState, e, &w, &h, &running);
         framesAfterEventCount = 0;
       }
     } else if (SDL_WaitEvent(&e)) {
+        //NOTE: Sleep loop
         do {
           processEvent(gameState, e, &w, &h, &running);
           framesAfterEventCount = 0;
         } while(SDL_PollEvent(&e));
     }
+    gameState->animationIsRunning = false;
 
     refreshPerFrameArena();
 

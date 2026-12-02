@@ -426,22 +426,21 @@ bool runCode(VmMachineState *state, GameState *gameState, ByteCodeOperations *op
             case OP_CODE_CROSS_PRODUCT: {
                  double vectorSize = popAndGetValueNumber(state, OP_CODE_FLOAT).count;
 
-
                 if(vectorSize == 3) {
-                    float3 a = make_float3(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
+                    float3 b = make_float3(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
                     double vectorSizeB = popAndGetValueNumber(state, OP_CODE_FLOAT).count;
                     assert(vectorSize = vectorSizeB);
-                    float3 b = make_float3(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
+                    float3 a = make_float3(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
                     float3 vecRes = float3_cross(a, b);
                     vmMachine_push(state, {.type = OP_CODE_FLOAT, .as_float = vecRes.z});
                     vmMachine_push(state, {.type = OP_CODE_FLOAT, .as_float = vecRes.y});
                     vmMachine_push(state, {.type = OP_CODE_FLOAT, .as_float = vecRes.x});
                     vmMachine_push(state, {.type = OP_CODE_NUMBER_ARRAY, .as_float = 3});
                 } else if(vectorSize == 2) {
-                    float2 a = make_float2(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
+                    float2 b = make_float2(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
                     double vectorSizeB = popAndGetValueNumber(state, OP_CODE_FLOAT).count;
                     assert(vectorSize = vectorSizeB);
-                    float2 b = make_float2(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
+                    float2 a = make_float2(popAndGetValueNumber(state, OP_CODE_FLOAT).as_float, popAndGetValueNumber(state, OP_CODE_FLOAT).as_float);
                     float vecRes = float2_cross(a, b);
                     vmMachine_push(state, {.type = OP_CODE_FLOAT, .as_float = vecRes});
                 }
@@ -524,6 +523,21 @@ bool runCode(VmMachineState *state, GameState *gameState, ByteCodeOperations *op
                 double value = popAndGetValueNumber(state, OP_CODE_FLOAT).as_float;
                 VmOperation newOp = { .type = OP_CODE_FLOAT };
                 newOp.as_float = tan(vm_getAngle(state, value));
+                vmMachine_push(state, newOp);
+                break;
+            }
+            case OP_CODE_MS_TO_KMH: {
+                double value = popAndGetValueNumber(state, OP_CODE_FLOAT).as_float;
+                VmOperation newOp = { .type = OP_CODE_FLOAT} ;
+                newOp.as_float = value*3.6;
+                vmMachine_push(state, newOp);
+                break;
+            }
+            case OP_CODE_KMH_TO_MS: {
+                double value = popAndGetValueNumber(state, OP_CODE_FLOAT).as_float;
+                VmOperation newOp = { .type = OP_CODE_FLOAT} ;
+                float convert = 1.0f / 3.6f;
+                newOp.as_float = convert*value;
                 vmMachine_push(state, newOp);
                 break;
             }

@@ -3,7 +3,7 @@ clear
 CXX=clang++
 
 RELEASE="-DNDEBUG -O2"
-DEBUG="-g"
+DEBUG="-g -DDEBUG"
 WARNINGS="-Wno-deprecated-declarations -Wno-writable-strings -Wno-c++11-compat-deprecated-writable-strings -Wno-tautological-compare"
 
 SDL_FRAMEWORK_SLICE="/Library/Frameworks/SDL3.xcframework/macos-arm64_x86_64"

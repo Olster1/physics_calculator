@@ -62,7 +62,7 @@ void updateGame(GameState *gameState) {
 
     //NOTE: Draw the calculator lines
     float startX = -0.5f*plane.x - gameState->bufferOffset.x;
-    float2 at = make_float2(startX, -0.5f*plane.y + 5 - gameState->bufferOffset.y);
+    float2 at = make_float2(startX, -0.5f*plane.y + 10 - gameState->bufferOffset.y);
     for(int i = gameState->calculatorLinesParent.calculatorLineCount - 1; i >= getInbuiltLineCount(); --i) {
         at.x = startX;
         CalculatorLine *b = gameState->calculatorLinesParent.calculatorLines + i;
@@ -95,6 +95,8 @@ void updateGame(GameState *gameState) {
             maxBufferSize.x = get_scale_rect2f(dim).x;
         }
     }
+    maxBufferSize.y += 2*lineHeight;
+    
     //NOTE: Draw the input buffer
     pushRenderTexture(&gameState->renderer, make_transformX_float2(make_float2(0, -0.5f*plane.y + 0.5f*lineHeight), make_float2(plane.x, lineHeight)), gameState->imageFiles.whiteImage, gameState->colorPallette->backgroundVariation);
     if(gameState->stringBuffer.string) {
@@ -129,7 +131,7 @@ void updateGame(GameState *gameState) {
         };
 
         float2 at = make_float2(0, 0.3*plane.y);
-        for(int i = 0; i < 6; ++i) {
+        for(int i = 0; i < arrayCount(names); ++i) {
             float scale = 0.8f*BODY_FONT_SCALE;
 
             char *name = names[i];
@@ -145,7 +147,76 @@ void updateGame(GameState *gameState) {
 
             at.y -= scale*gameState->mainFont.fontHeight;
         }
-        int themeIndex;
+    }
+
+      if(gameState->mode == INTERACTION_MODE_INBUILT_FUNCTIONS) {
+        float scale = 0.8f*BODY_FONT_SCALE;
+        pushRenderTexture(&gameState->renderer, make_transformX_float2(make_float2(0, 0), plane), gameState->imageFiles.whiteImage, gameState->colorPallette->background);
+        float startY = 0.5*plane.y - scale*gameState->mainFont.fontHeight;;
+        float2 at = make_float2(-0.45*plane.x, startY - gameState->functionCallsOffset);
+        float targetY = gameState->functionCallsOffset;
+        for(int i = 0; i < gameState->compilerFunctionCalls.functionCallNames.count; ++i) {
+            
+
+            char *name = gameState->compilerFunctionCalls.functionCallNames[i].name;
+            char *description = gameState->compilerFunctionCalls.functionCallNames[i].description;
+            Rect2f dim = renderText(&gameState->renderer, &gameState->mainFont, name, at, scale, gameState->colorPallette->standard, false);
+
+            float4 color = gameState->colorPallette->standard;
+            bool isActive = false;
+            if(i == gameState->functionCatalogAt) {
+                color = gameState->colorPallette->preprocessor;
+                targetY = at.y - startY;
+                isActive = true;
+            }
+
+            
+            renderText(&gameState->renderer, &gameState->mainFont, name, at, scale, color);
+
+            at.y -= scale*gameState->mainFont.fontHeight;
+            float2 atTemp = at;
+
+            if(isActive) {
+                at.x += 5;
+                float scale1 = 0.8f*scale;
+                renderText(&gameState->renderer, &gameState->mainFont, description, at, scale1, color);
+                at.y -= scale1*gameState->mainFont.fontHeight;
+                
+                InterpreterFunction *func = gameState->compilerFunctionCalls.functionCalls.get(name);
+                if(func) {
+                    float4 color = gameState->colorPallette->string;
+                    TypeCheckerType returnArgument;
+                    char *s = easy_createString_printf(&globalPerFrameArena, "arguments: %d [", func->arguments.count);
+
+                    if(func->arguments.count == 0) {
+                        s = easy_createString_printf(&globalPerFrameArena, "%s%s", s, "none");
+                    }
+                    
+                    for(int i = 0; i < func->arguments.count; i++) {
+                        s = easy_createString_printf(&globalPerFrameArena, "%s%s", s, AstVariableTypeStrings[func->arguments[i].type]);
+                        if(i < func->arguments.count - 1) {
+                            s = easy_createString_printf(&globalPerFrameArena, "%s%s", s, ",");
+                        }
+                    }
+                    s = easy_createString_printf(&globalPerFrameArena, "%s%s", s, "]");
+                    renderText(&gameState->renderer, &gameState->mainFont, s, at, scale1, color);
+                    at.y -= scale1*gameState->mainFont.fontHeight;
+
+                    s = easy_createString_printf(&globalPerFrameArena, "return type: [%s]", func->arguments.count == 0 ? "none" : AstVariableTypeStrings[func->arguments[0].type]);
+                    renderText(&gameState->renderer, &gameState->mainFont, s, at, scale1, color);
+                    at.y -= scale1*gameState->mainFont.fontHeight;
+                }
+            }
+            at.x = atTemp.x;
+        }
+
+        gameState->functionCallsOffset = lerp(gameState->functionCallsOffset, targetY, make_lerpTValue(0.2));
+
+        float diff = get_abs_value(targetY - gameState->functionCallsOffset);
+        if(diff > 0.01) {
+            gameState->animationIsRunning = true;
+        }
+        
     }
 
 
