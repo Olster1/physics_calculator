@@ -630,7 +630,7 @@ bool runCode(VmMachineState *state, GameState *gameState, ByteCodeOperations *op
                     vmMachine_push(state, newOp);
                 } else if(op.type == OP_CODE_UINT && op1.type == OP_CODE_UINT) {
                     newOp.type = OP_CODE_UINT;
-                    newOp.as_int = op.as_int - op1.as_int;
+                    newOp.as_int = op1.as_int - op.as_int;
                     vmMachine_push(state, newOp);
                 } else {
                     printf("%s %s\n",OpCodeTypeStrings[op.type], OpCodeTypeStrings[op1.type]);

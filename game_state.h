@@ -17,7 +17,7 @@ struct GameState {
     float aspectRatioWindow_y_over_x;
     Renderer renderer;
 
-    TextureAtlas textureAtlas;
+    // TextureAtlas textureAtlas;
 
     int functionCatalogAt;
     float functionCallsOffset;

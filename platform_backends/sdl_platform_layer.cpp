@@ -132,7 +132,15 @@ void processEvent(GameState *gameState, SDL_Event e, int *w, int *h, bool *runni
             //NOTE: Check if its a function we should add to the buffer
             if(gameState->mode == INTERACTION_MODE_INBUILT_FUNCTIONS) {
                 //NOTE: Add the function
-                char *s = easy_createString_printf(&globalPerFrameArena, "%s%s", gameState->compilerFunctionCalls.functionCallNames[gameState->functionCatalogAt].name, "(");
+                char *bracket = "(";
+                char *name = gameState->compilerFunctionCalls.functionCallNames[gameState->functionCatalogAt].name;
+                if(bracket) {
+                  InterpreterFunction *func = gameState->compilerFunctionCalls.functionCalls.get(name);
+                   if(func && func->isConstant) {
+                    bracket = "";
+                   }
+                }
+                char *s = easy_createString_printf(&globalPerFrameArena, "%s%s", name, bracket);
                 stringBuffer_insertString(&gameState->stringBuffer, s);
                 gameState->currentCompilerError = 0;
             }

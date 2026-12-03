@@ -73,6 +73,8 @@ struct InterpreterFunction{
     List<TypeCheckerType> arguments;
     TypeCheckerType returnArgument;
 
+    bool isConstant; //NOTE: Used by the function descriptions to not add brackets when you add it via the helper command pallette
+
     static InterpreterFunction init(VmOperation operation, u64 flags = 0) {
         InterpreterFunction result = {};
 

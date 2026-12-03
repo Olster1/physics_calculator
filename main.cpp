@@ -183,7 +183,7 @@ void updateGame(GameState *gameState) {
                 at.y -= scale1*gameState->mainFont.fontHeight;
                 
                 InterpreterFunction *func = gameState->compilerFunctionCalls.functionCalls.get(name);
-                if(func) {
+                if(func && !func->isConstant) {
                     float4 color = gameState->colorPallette->string;
                     TypeCheckerType returnArgument;
                     char *s = easy_createString_printf(&globalPerFrameArena, "arguments: %d [", func->arguments.count);
